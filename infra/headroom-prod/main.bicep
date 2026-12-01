@@ -1,7 +1,8 @@
-// Headroom production resources that live outside RG-SAR (step 1: secrets and identities only).
+// Headroom production resources described in Bicep: secrets, identities and the log workspace.
 // Deployed into resource group headroom-prod-rg (DevTest subscription, francecentral) by deploy.sh.
-// The container apps stay in RG-SAR for now; moving them is a separate plan (an ACA environment is
-// recreated, not moved). No secret value and no role assignment here: see README.md.
+// The container apps, their environment, the registry and the storage account live in the same RG
+// (moved from RG-SAR on 2026-12-01) but stay az-script managed. No secret value and no role assignment
+// here: see README.md.
 
 @description('Azure region; W.A.L.T.E.R. and the Headroom container apps environment are in francecentral.')
 param location string = resourceGroup().location
@@ -51,6 +52,19 @@ resource gatewayIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-
   tags: tags
 }
 
+// Log Analytics for headroom-cae (console and system logs). The environment is pointed at it by az
+// (README.md), since the environment itself is not in this template.
+resource logs 'Microsoft.OperationalInsights/workspaces@2023-09-01' = {
+  name: 'headroom-prod-logs'
+  location: location
+  tags: tags
+  properties: {
+    sku: { name: 'PerGB2018' }
+    retentionInDays: 30
+    workspaceCapping: { dailyQuotaGb: 1 }
+  }
+}
+
 output keyVaultName string = kv.name
 output keyVaultUri string = kv.properties.vaultUri
 output keyVaultId string = kv.id
@@ -58,3 +72,5 @@ output proxyIdentityId string = proxyIdentity.id
 output proxyIdentityPrincipalId string = proxyIdentity.properties.principalId
 output gatewayIdentityId string = gatewayIdentity.id
 output gatewayIdentityPrincipalId string = gatewayIdentity.properties.principalId
+output logsWorkspaceId string = logs.id
+output logsCustomerId string = logs.properties.customerId

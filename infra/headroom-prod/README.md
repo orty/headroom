@@ -1,4 +1,4 @@
-# headroom-prod: Headroom's own resource group (step 1: Key Vault + identities)
+# headroom-prod: Headroom's own resource group
 
 Decided by Serge on 2026-11-16: subscription Powell Software DevTest (`a2672c72-…`, the only one where he can
 create resources besides his personal MSDN, and where W.A.L.T.E.R. lives), resource group `headroom-prod-rg`
@@ -9,9 +9,18 @@ in francecentral, tags `{application: headroom, environment: prod, managed-by: b
 | `headroom-prod-kv` | Single home of the shared Headroom proxy token (secret `headroom-proxy-token`). RBAC mode, purge protection, soft delete 90 days. |
 | `headroom-proxy-identity` | User-assigned identity for the `headroom` container app (reads the token it enforces). |
 | `headroom-gateway-identity` | User-assigned identity for the `headroom-dashboard` container app (the Entra gateway, injects the token). |
+| `headroom-prod-logs` | Log Analytics workspace of `headroom-cae` (30 days, 1 GB/day cap). |
 
-The container apps and their environment stay in RG-SAR for now. Moving them is a separate plan: an Azure Container
-Apps environment can't be moved, it is recreated.
+Not in Bicep, same RG, moved from RG-SAR on 2026-12-01 (an RG move in the same subscription keeps hostnames,
+IPs and identities): `headroom-cae` (with its certificates and the `headroom-storage` mount), the container
+apps `headroom` (`deploy-to-aca.yml`) and `headroom-dashboard` (`../headroom-dashboard/deploy.sh`),
+`headroomprodacr` (`docker.yml`) and `headroomstg`. The environment's logs were switched to `headroom-prod-logs`
+with `az containerapp env update --logs-workspace-id <customerId> --logs-workspace-key <key>`; earlier logs
+stay in `workspacergsar8257` (RG-SAR) until its retention runs out.
+
+Role assignments that a move drops and that were re-created by hand: `headroom-proxy-identity` AcrPull and
+`github-headroom-acr-push` AcrPush on `headroomprodacr`, `github-headroom-deploy` Contributor on the
+`headroom` app.
 
 ## Deploy
 
