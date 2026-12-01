@@ -46,7 +46,7 @@ permissions:
 
 env:
   ACA_NAME: headroom
-  ACA_RG: RG-SAR
+  ACA_RG: headroom-prod-rg
   # Repo variable FORK_IMAGE (e.g. headroomprodacr.azurecr.io/headroom) wins.
   FORK_IMAGE: ${{ vars.FORK_IMAGE || 'ghcr.io/orty/headroom' }}
   UPSTREAM_IMAGE: ghcr.io/headroomlabs-ai/headroom
